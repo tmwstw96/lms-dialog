@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Диалог в мессенджере</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .wrapper {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .lesson-label {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: #ddd;
+    border-radius: 2px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #25D366;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .phone {
+    background: #fff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+  }
+
+  /* Header */
+  .chat-header {
+    background: #075E54;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #25D366;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    color: #fff;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .chat-info .name {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .chat-info .status {
+    color: #a8d5c2;
+    font-size: 12px;
+  }
+
+  /* Messages area */
+  .messages {
+    background: #ece5dd;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9b99a' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    min-height: 300px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .msg {
+    max-width: 80%;
+    padding: 8px 12px 6px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    position: relative;
+    word-wrap: break-word;
+  }
+
+  .msg-bot {
+    background: #fff;
+    color: #111;
+    align-self: flex-start;
+    border-top-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  .msg-user {
+    background: #dcf8c6;
+    color: #111;
+    align-self: flex-end;
+    border-top-right-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  .msg-time {
+    font-size: 10px;
+    color: #999;
+    display: block;
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  /* Feedback bubble */
+  .feedback-bubble {
+    align-self: center;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    color: #5d4037;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    text-align: center;
+    max-width: 90%;
+  }
+
+  .feedback-bubble.correct {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    color: #2e7d32;
+  }
+
+  .feedback-bubble.wrong {
+    background: #ffebee;
+    border-color: #ef9a9a;
+    color: #c62828;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    align-self: flex-start;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  .typing span {
+    width: 7px;
+    height: 7px;
+    background: #aaa;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  /* Options */
+  .options-area {
+    background: #f8f8f8;
+    border-top: 1px solid #e0e0e0;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .options-area .hint {
+    font-size: 11px;
+    color: #aaa;
+    text-align: center;
+    margin-bottom: 2px;
+  }
+
+  .option-btn {
+    background: #fff;
+    border: 1.5px solid #25D366;
+    color: #075E54;
+    border-radius: 22px;
+    padding: 9px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, transform 0.1s;
+    width: 100%;
+  }
+
+  .option-btn:hover {
+    background: #e8fdf1;
+    transform: scale(1.01);
+  }
+
+  .option-btn:active { transform: scale(0.98); }
+
+  /* Input area */
+  .input-area {
+    background: #f0f2f5;
+    border-top: 1px solid #e0e0e0;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .input-area input {
+    flex: 1;
+    border: none;
+    border-radius: 22px;
+    padding: 10px 16px;
+    font-size: 14px;
+    background: #fff;
+    color: #111;
+    outline: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .send-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #25D366;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+
+  .send-btn:hover { background: #1ebe5a; }
+
+  .send-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Result */
+  .result-box {
+    background: #e8f5e9;
+    border-top: 1px solid #a5d6a7;
+    padding: 16px;
+    text-align: center;
+    display: none;
+  }
+
+  .result-box .emoji { font-size: 32px; margin-bottom: 8px; }
+  .result-box .title { font-size: 16px; font-weight: 600; color: #2e7d32; margin-bottom: 4px; }
+  .result-box .subtitle { font-size: 13px; color: #555; }
+
+  .restart-btn {
+    margin-top: 12px;
+    background: #25D366;
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    padding: 9px 24px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .restart-btn:hover { background: #1ebe5a; }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="lesson-label" id="lesson-label">Урок 1 · Работа с клиентом</div>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+  <div class="phone">
+    <div class="chat-header">
+      <div class="avatar">М</div>
+      <div class="chat-info">
+        <div class="name">Менеджер по продажам</div>
+        <div class="status">онлайн</div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="options-area" id="options-area" style="display:none;">
+      <div class="hint">Выберите ответ</div>
+      <div id="options-list"></div>
+    </div>
+
+    <div class="input-area" id="input-area" style="display:none;">
+      <input type="text" id="user-input" placeholder="Напишите ответ..." />
+      <button class="send-btn" onclick="sendText()" aria-label="Отправить">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+
+    <div class="result-box" id="result-box">
+      <div class="emoji" id="result-emoji"></div>
+      <div class="title" id="result-title"></div>
+      <div class="subtitle" id="result-subtitle"></div>
+      <button class="restart-btn" onclick="restart()">Пройти ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   НАСТРОЙКИ ДИАЛОГА — редактируй здесь свой сценарий
+   ====================================================== */
+
+const DIALOG_TITLE = "Урок 1 · Работа с клиентом";
+
+const AVATAR_LETTER = "М";   // Первая буква имени собеседника
+const CONTACT_NAME  = "Менеджер по продажам";
+
+const script = [
+  {
+    bot: "Привет! Мы получили заявку на обучение от вашей компании. Когда вам удобно начать?",
+    type: "options",   // "options" = кнопки выбора, "input" = свободный ввод
+    options: [
+      {
+        text: "Как можно скорее, в течение недели",
+        correct: true,
+        feedback: "✓ Отлично! Клиент ценит оперативность и конкретику."
+      },
+      {
+        text: "Когда угодно, нам не срочно",
+        correct: false,
+        feedback: "✗ Лучше обозначить конкретные сроки — это показывает организованность."
+      },
+      {
+        text: "Давайте обсудим позже",
+        correct: false,
+        feedback: "✗ Откладывание может снизить интерес клиента."
+      }
+    ]
+  },
+  {
+    bot: "Хорошо! Сколько сотрудников планируете обучить?",
+    type: "input",
+    // Ответ считается правильным, если содержит одно из этих слов или цифр:
+    keywords: ["человек", "чел", "сотрудник", "людей", "10", "15", "20", "25", "30", "5", "8", "12"],
+    feedback_correct: "✓ Отлично — конкретные цифры помогают подготовить программу.",
+    feedback_wrong:   "✗ Старайтесь давать конкретные цифры, например: «15 человек».",
+    placeholder: "Напишите количество, например: «15 человек»"
+  },
+  {
+    bot: "Понял! Есть ли особые пожелания к формату обучения?",
+    type: "options",
+    options: [
+      {
+        text: "Онлайн, с возможностью проходить в своём темпе",
+        correct: true,
+        feedback: "✓ Именно такой формат обычно удобен для команд с разным графиком."
+      },
+      {
+        text: "Только очно, в офисе",
+        correct: false,
+        feedback: "✗ Очный формат ограничивает гибкость. Стоит уточнить причину такого предпочтения."
+      },
+      {
+        text: "Нет особых пожеланий",
+        correct: false,
+        feedback: "✗ Всегда полезно уточнить предпочтения — это помогает подобрать оптимальный формат."
+      }
+    ]
+  },
+  {
+    bot: "Отлично! Напоследок: как вам удобнее получить коммерческое предложение?",
+    type: "options",
+    options: [
+      {
+        text: "На email — удобно сохранить и обсудить с командой",
+        correct: true,
+        feedback: "✓ Правильно! Email даёт клиенту время ознакомиться и задать вопросы."
+      },
+      {
+        text: "Расскажите прямо сейчас устно",
+        correct: false,
+        feedback: "✗ Устно сложно запомнить детали. Лучше зафиксировать письменно."
+      },
+      {
+        text: "Не знаю, решите сами",
+        correct: false,
+        feedback: "✗ Лучше уточнить предпочтения клиента, а не решать за него."
+      }
+    ]
+  }
+];
+
+/* ====================================================== */
+
+let step = 0;
+let correctCount = 0;
+const msgsEl       = document.getElementById('messages');
+const optionsArea  = document.getElementById('options-area');
+const optionsList  = document.getElementById('options-list');
+const inputArea    = document.getElementById('input-area');
+const userInput    = document.getElementById('user-input');
+const progressEl   = document.getElementById('progress');
+const resultBox    = document.getElementById('result-box');
+
+document.getElementById('lesson-label').textContent = DIALOG_TITLE;
+
+function now() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function addMsg(text, side) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-' + side;
+  div.innerHTML = text.replace(/\n/g, '<br>') +
+    '<span class="msg-time">' + now() + (side === 'user' ? ' ✓✓' : '') + '</span>';
+  msgsEl.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function addFeedback(text, isCorrect) {
+  const div = document.createElement('div');
+  div.className = 'feedback-bubble ' + (isCorrect ? 'correct' : 'wrong');
+  div.textContent = text;
+  msgsEl.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function showTyping() {
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.id = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  msgsEl.appendChild(t);
+  t.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+function updateProgress() {
+  progressEl.style.width = Math.round((step / script.length) * 100) + '%';
+}
+
+function hideControls() {
+  optionsArea.style.display = 'none';
+  inputArea.style.display   = 'none';
+}
+
+function nextStep() {
+  hideControls();
+  if (step >= script.length) {
+    showResult();
+    return;
+  }
+  const s = script[step];
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    addMsg(s.bot, 'bot');
+    if (s.type === 'options') renderOptions(s);
+    else renderInput(s);
+  }, 900);
+}
+
+function renderOptions(s) {
+  optionsList.innerHTML = '';
+  s.options.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = o.text;
+    btn.onclick = () => {
+      addMsg(o.text, 'user');
+      hideControls();
+      if (o.correct) correctCount++;
+      addFeedback(o.feedback, o.correct);
+      step++;
+      updateProgress();
+      setTimeout(nextStep, 1400);
+    };
+    optionsList.appendChild(btn);
+  });
+  optionsArea.style.display = 'flex';
+}
+
+function renderInput(s) {
+  userInput.value = '';
+  userInput.placeholder = s.placeholder || 'Напишите ответ...';
+  inputArea.style.display = 'flex';
+  userInput.focus();
+  window._currentStep = s;
+}
+
+function sendText() {
+  const val = userInput.value.trim();
+  if (!val) return;
+  const s = window._currentStep;
+  addMsg(val, 'user');
+  hideControls();
+  const matched = s.keywords.some(k => val.toLowerCase().includes(k.toLowerCase()));
+  if (matched) correctCount++;
+  addFeedback(matched ? s.feedback_correct : s.feedback_wrong, matched);
+  step++;
+  updateProgress();
+  setTimeout(nextStep, 1400);
+}
+
+function showResult() {
+  progressEl.style.width = '100%';
+  const pct = Math.round((correctCount / script.length) * 100);
+  let emoji, title, subtitle;
+  if (pct === 100) {
+    emoji = '🏆'; title = 'Отличный результат!';
+    subtitle = 'Все ответы верные — ' + correctCount + ' из ' + script.length + '.';
+  } else if (pct >= 50) {
+    emoji = '👍'; title = 'Хороший результат!';
+    subtitle = 'Правильных ответов: ' + correctCount + ' из ' + script.length + '. Есть над чем поработать.';
+  } else {
+    emoji = '💪'; title = 'Попробуй ещё раз!';
+    subtitle = 'Правильных ответов: ' + correctCount + ' из ' + script.length + '. Перечитай материал и повтори.';
+  }
+  document.getElementById('result-emoji').textContent   = emoji;
+  document.getElementById('result-title').textContent   = title;
+  document.getElementById('result-subtitle').textContent = subtitle;
+  resultBox.style.display = 'block';
+  resultBox.scrollIntoView({ behavior: 'smooth' });
+}
+
+function restart() {
+  step = 0; correctCount = 0;
+  msgsEl.innerHTML = '';
+  resultBox.style.display = 'none';
+  progressEl.style.width  = '0%';
+  nextStep();
+}
+
+userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+
+nextStep();
+</script>
+</body>
+</html>
